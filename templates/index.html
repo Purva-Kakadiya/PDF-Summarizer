@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Summarize text, PDFs, and images locally.">
+  <title>Briefly — text summarizer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Briefly home"><span class="brand-mark">B</span> briefly</a>
+      <span class="local-note"><span class="status-dot"></span> Private and local</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">YOUR READING, MADE CLEARER</p>
+      <h1>Get to the <span>important part.</span></h1>
+      <p class="intro-copy">Turn long text, documents, and image notes into a short, useful summary.</p>
+    </section>
+
+    <section class="workspace" aria-label="Summarize content">
+      <form method="post" enctype="multipart/form-data" id="summary-form">
+        <div class="input-header">
+          <div>
+            <h2>What would you like to summarize?</h2>
+            <p>Choose an input type to get started.</p>
+          </div>
+          <label class="length-control" for="sentence_count">
+            Summary length
+            <select id="sentence_count" name="sentence_count">
+              {% for count in range(1, 8) %}
+                <option value="{{ count }}" {% if sentence_count|int == count %}selected{% endif %}>
+                  {{ count }} sentence{% if count != 1 %}s{% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+
+        <fieldset class="input-tabs">
+          <legend class="visually-hidden">Input type</legend>
+          <label class="tab-option">
+            <input type="radio" name="input_mode" value="text" {% if input_mode == "text" %}checked{% endif %}>
+            <span>Paste text</span>
+          </label>
+          <label class="tab-option">
+            <input type="radio" name="input_mode" value="file" {% if input_mode == "file" %}checked{% endif %}>
+            <span>Upload PDF or image</span>
+          </label>
+        </fieldset>
+
+        <div id="text-panel" class="input-panel">
+          <label class="visually-hidden" for="text">Text to summarize</label>
+          <textarea id="text" name="text" placeholder="Paste an article, notes, or any text you want to understand faster...">{{ text }}</textarea>
+          <div class="input-hint"><span>Tip: include the full text for a more useful summary.</span><span id="char-count">0 characters</span></div>
+        </div>
+
+        <div id="file-panel" class="input-panel upload-panel" hidden>
+          <label class="upload-box" for="document">
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong>Choose a PDF or image</strong>
+            <span>PDF, PNG, JPG, TIFF, BMP, or WebP · up to 10 MB</span>
+            <input id="document" name="document" type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,application/pdf,image/*" disabled>
+          </label>
+          <p id="file-name" class="file-name" aria-live="polite"></p>
+          <p class="ocr-note">Images and scanned PDF pages are read using Tesseract OCR installed on your computer.</p>
+        </div>
+
+        {% if error %}
+          <div class="alert" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <div class="form-footer">
+          <span class="privacy-note">Your input is processed on this computer.</span>
+          <button type="submit" id="submit-button"><span>Summarize</span><span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+
+      {% if summary %}
+        <section class="result" aria-live="polite">
+          <div class="result-heading">
+            <div><p class="eyebrow">YOUR SUMMARY</p><h2>Key points, at a glance.</h2></div>
+            <span class="source-label">{{ source_name }}</span>
+          </div>
+          <p class="summary-text">{{ summary }}</p>
+        </section>
+      {% endif %}
+    </section>
+
+    <footer><span>Briefly</span> &nbsp;·&nbsp; Local extractive summaries. No account or API key needed.</footer>
+  </main>
+</body>
+</html>
