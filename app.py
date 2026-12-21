@@ -3,7 +3,9 @@
 from io import BytesIO
 import logging
 import math
+import os
 from pathlib import Path
+import subprocess
 import threading
 import time
 from typing import Optional
@@ -15,7 +17,7 @@ from runtime_support import configure_runtime
 configure_runtime()
 
 import pytesseract
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, jsonify, make_response, render_template, request, send_file
 from PIL import Image, ImageOps, UnidentifiedImageError
 import pymupdf
 
@@ -31,6 +33,14 @@ LOCAL_URL = "http://{}:{}/".format(LOCAL_HOST, LOCAL_PORT)
 SUPPORTED_IMAGE_FORMATS = {"BMP", "JPEG", "PNG", "TIFF", "WEBP"}
 MAX_IMAGE_PIXELS = 25_000_000
 OCR_RENDER_SCALE = 2
+
+
+@app.get("/health")
+def health():
+    response = make_response("Briefly ready")
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def _render_pdf_page_for_ocr(page: pymupdf.Page) -> pymupdf.Pixmap:
@@ -157,19 +167,50 @@ def extract_upload_text_data(data: bytes, filename: str) -> str:
     return extract_image_text(data)
 
 
+def _find_edge_executable() -> Optional[Path]:
+    for environment_variable in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA"):
+        install_root = os.environ.get(environment_variable)
+        if not install_root:
+            continue
+        edge_executable = (
+            Path(install_root) / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+        )
+        if edge_executable.is_file():
+            return edge_executable
+    return None
+
+
+def _open_briefly_window() -> None:
+    edge_executable = _find_edge_executable()
+    if edge_executable is not None:
+        try:
+            subprocess.Popen(
+                [
+                    str(edge_executable),
+                    "--app={}".format(LOCAL_URL),
+                    "--no-first-run",
+                ],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+            )
+            print("Opened Briefly in its own app window.")
+            return
+        except OSError as error:
+            print("Could not open the Briefly app window: {}".format(error))
+
+    if not webbrowser.open(LOCAL_URL):
+        print("Open {} in your browser.".format(LOCAL_URL))
+
+
 def _open_browser_when_ready() -> None:
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     for _ in range(50):
         try:
             with opener.open(LOCAL_URL, timeout=1) as response:
                 if response.status == 200:
-                    try:
-                        if webbrowser.open(LOCAL_URL):
-                            print("Opened {} in your browser.".format(LOCAL_URL))
-                            return
-                    except webbrowser.Error as error:
-                        print("Could not open a browser automatically: {}".format(error))
-                    print("Open {} in your browser.".format(LOCAL_URL))
+                    _open_briefly_window()
                     return
         except OSError:
             time.sleep(0.2)
@@ -479,5 +520,6 @@ def index():
 
 if __name__ == "__main__":
     logging.getLogger("werkzeug").setLevel(logging.WARNING)
-    threading.Thread(target=_open_browser_when_ready, daemon=True).start()
+    if os.environ.get("BRIEFLY_STARTUP_WINDOW") != "1":
+        threading.Thread(target=_open_browser_when_ready, daemon=True).start()
     app.run(host=LOCAL_HOST, port=LOCAL_PORT, debug=False)

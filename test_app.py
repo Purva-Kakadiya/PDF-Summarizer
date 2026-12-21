@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 from app import (
     LOCAL_URL,
     _open_browser_when_ready,
+    _open_briefly_window,
     app,
     extract_image_text,
     extract_pdf_content,
@@ -66,6 +67,14 @@ class WebAppTests(unittest.TestCase):
         self.assertIn(b"Get to the", response.data)
         self.assertIn(b"Automatic OCR", response.data)
 
+    def test_health_endpoint_only_exposes_startup_status(self):
+        response = self.client.get("/health")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_data(as_text=True), "Briefly ready")
+        self.assertEqual(response.headers["Access-Control-Allow-Origin"], "*")
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+
     def test_browser_opens_after_local_server_is_ready(self):
         response = MagicMock()
         response.__enter__.return_value.status = 200
@@ -73,13 +82,33 @@ class WebAppTests(unittest.TestCase):
         opener.open.side_effect = [OSError("Not ready"), response]
 
         with patch("app.urllib.request.build_opener", return_value=opener):
-            with patch("app.webbrowser.open", return_value=True) as open_browser:
-                with patch("app.time.sleep") as sleep:
-                    _open_browser_when_ready()
+            with patch("app._find_edge_executable", return_value=None):
+                with patch("app.webbrowser.open", return_value=True) as open_browser:
+                    with patch("app.time.sleep") as sleep:
+                        _open_browser_when_ready()
 
         self.assertEqual(opener.open.call_count, 2)
         sleep.assert_called_once_with(0.2)
         open_browser.assert_called_once_with(LOCAL_URL)
+
+    def test_opens_edge_in_standalone_briefly_app_mode(self):
+        edge_executable = Path(
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+        )
+        with patch("app._find_edge_executable", return_value=edge_executable):
+            with patch("app.subprocess.Popen") as start_edge:
+                with patch("app.webbrowser.open") as open_default_browser:
+                    _open_briefly_window()
+
+        self.assertEqual(
+            start_edge.call_args.args[0],
+            [
+                str(edge_executable),
+                "--app={}".format(LOCAL_URL),
+                "--no-first-run",
+            ],
+        )
+        open_default_browser.assert_not_called()
 
     def test_ocr_temp_files_use_private_directory_and_are_cleaned_up(self):
         private_temp_directory = Path(tempfile.gettempdir())

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Briefly — Starting</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #24243a;
+      background: #f5f4ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 18% 12%, #e8e4ff 0, transparent 34%),
+        radial-gradient(circle at 88% 90%, #dff3f3 0, transparent 32%),
+        #f5f4ff;
+    }
+
+    .startup-card {
+      width: min(440px, calc(100vw - 36px));
+      padding: 38px 34px 32px;
+      border: 1px solid #e6e4f2;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 24px 70px rgba(48, 41, 98, 0.12);
+      text-align: center;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 30px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: white;
+      background: #6656d9;
+      font-size: 17px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #7067b0;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(25px, 6vw, 32px);
+      letter-spacing: -0.045em;
+    }
+
+    .description {
+      margin: 12px auto 28px;
+      color: #68677b;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 15px;
+      border: 3px solid #e7e4f5;
+      border-top-color: #6656d9;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    .status {
+      margin: 0;
+      color: #39364e;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .privacy {
+      margin: 24px 0 0;
+      color: #87869a;
+      font-size: 12px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spinner {
+        animation-duration: 2.5s;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="startup-card" aria-live="polite">
+    <div class="brand"><span class="brand-mark">B</span> briefly</div>
+    <p class="eyebrow">PRIVATE AND LOCAL</p>
+    <h1>Getting your workspace ready.</h1>
+    <p class="description">
+      Briefly is preparing its included Python and OCR tools. Your documents
+      stay on this computer.
+    </p>
+    <div class="spinner" role="progressbar" aria-label="Starting Briefly"></div>
+    <p class="status" id="status">The app will open here automatically.</p>
+    <p class="privacy">The first launch may take a little longer.</p>
+  </main>
+  <script>
+    const appUrl = "http://127.0.0.1:5000/";
+    const healthUrl = appUrl + "health";
+    const status = document.getElementById("status");
+
+    async function openWhenReady() {
+      try {
+        const response = await fetch(healthUrl, { cache: "no-store" });
+        if (response.ok && (await response.text()) === "Briefly ready") {
+          status.textContent = "Opening your workspace...";
+          window.location.replace(appUrl);
+          return;
+        }
+      } catch {
+        // The local service starts after this page opens.
+      }
+      window.setTimeout(openWhenReady, 500);
+    }
+
+    openWhenReady();
+  </script>
+</body>
+</html>
