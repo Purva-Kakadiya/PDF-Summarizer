@@ -62,11 +62,15 @@
           <label class="upload-box" for="document">
             <span class="upload-icon" aria-hidden="true">↑</span>
             <strong>Choose a PDF or image</strong>
-            <span>PDF, PNG, JPG, TIFF, BMP, or WebP · up to 10 MB</span>
-            <input id="document" name="document" type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,application/pdf,image/*" disabled>
+            <span class="upload-formats">PDF, PNG, JPG, TIFF, BMP, or WebP · up to 10 MB</span>
+            <span class="file-picker-button" aria-hidden="true">Choose file</span>
+            <input id="document" class="visually-hidden" name="document" type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,application/pdf,image/*" disabled>
           </label>
           <p id="file-name" class="file-name" aria-live="polite"></p>
-          <p class="ocr-note">Images and scanned PDF pages are read using Tesseract OCR installed on your computer.</p>
+          <p class="ocr-note">
+            <button type="button" class="ocr-badge" id="ocr-button">Automatic OCR</button>
+            <span>Extract copyable text without summarizing. Scanned PDFs and images are recognized automatically.</span>
+          </p>
         </div>
 
         {% if error %}
@@ -77,7 +81,22 @@
           <span class="privacy-note">Your input is processed on this computer.</span>
           <button type="submit" id="submit-button"><span>Summarize</span><span aria-hidden="true">→</span></button>
         </div>
+        <p id="processing-status" class="visually-hidden" aria-live="polite"></p>
       </form>
+
+      <div id="ocr-error" class="alert" role="alert" hidden></div>
+      <section id="ocr-result" class="ocr-result" aria-live="polite" hidden>
+        <div class="ocr-result-header">
+          <div><p class="eyebrow">OCR TEXT</p><h2>Recognized text</h2></div>
+          <div class="ocr-result-actions">
+            <button type="button" class="secondary-button" id="copy-ocr-text">Copy text</button>
+            <button type="button" class="secondary-button" id="download-searchable-pdf">Download searchable PDF</button>
+          </div>
+        </div>
+        <label class="visually-hidden" for="ocr-output">Selectable recognized text</label>
+        <textarea id="ocr-output" class="ocr-output" readonly></textarea>
+        <p class="ocr-result-note">The PDF download preserves the original page or image appearance and adds searchable text.</p>
+      </section>
 
       {% if summary %}
         <section class="result" aria-live="polite">
