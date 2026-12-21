@@ -4,7 +4,11 @@ from io import BytesIO
 import logging
 import math
 from pathlib import Path
+import threading
+import time
 from typing import Optional
+import urllib.request
+import webbrowser
 
 from runtime_support import configure_runtime
 
@@ -20,6 +24,9 @@ from summarize_pdf import summarize_text
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+LOCAL_HOST = "127.0.0.1"
+LOCAL_PORT = 5000
+LOCAL_URL = "http://{}:{}/".format(LOCAL_HOST, LOCAL_PORT)
 
 SUPPORTED_IMAGE_FORMATS = {"BMP", "JPEG", "PNG", "TIFF", "WEBP"}
 MAX_IMAGE_PIXELS = 25_000_000
@@ -148,6 +155,25 @@ def extract_upload_text_data(data: bytes, filename: str) -> str:
         return text
 
     return extract_image_text(data)
+
+
+def _open_browser_when_ready() -> None:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    for _ in range(50):
+        try:
+            with opener.open(LOCAL_URL, timeout=1) as response:
+                if response.status == 200:
+                    try:
+                        if webbrowser.open(LOCAL_URL):
+                            print("Opened {} in your browser.".format(LOCAL_URL))
+                            return
+                    except webbrowser.Error as error:
+                        print("Could not open a browser automatically: {}".format(error))
+                    print("Open {} in your browser.".format(LOCAL_URL))
+                    return
+        except OSError:
+            time.sleep(0.2)
+    print("The web app did not become available. Check the startup messages.")
 
 
 def _insert_ocr_text_layer(
@@ -453,4 +479,5 @@ def index():
 
 if __name__ == "__main__":
     logging.getLogger("werkzeug").setLevel(logging.WARNING)
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    threading.Thread(target=_open_browser_when_ready, daemon=True).start()
+    app.run(host=LOCAL_HOST, port=LOCAL_PORT, debug=False)

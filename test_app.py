@@ -2,10 +2,16 @@ import io
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
 import weakref
+from unittest.mock import MagicMock, patch
 
-from app import app, extract_image_text, extract_pdf_content
+from app import (
+    LOCAL_URL,
+    _open_browser_when_ready,
+    app,
+    extract_image_text,
+    extract_pdf_content,
+)
 from PIL import Image
 import pymupdf
 import pytesseract
@@ -59,6 +65,21 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Get to the", response.data)
         self.assertIn(b"Automatic OCR", response.data)
+
+    def test_browser_opens_after_local_server_is_ready(self):
+        response = MagicMock()
+        response.__enter__.return_value.status = 200
+        opener = MagicMock()
+        opener.open.side_effect = [OSError("Not ready"), response]
+
+        with patch("app.urllib.request.build_opener", return_value=opener):
+            with patch("app.webbrowser.open", return_value=True) as open_browser:
+                with patch("app.time.sleep") as sleep:
+                    _open_browser_when_ready()
+
+        self.assertEqual(opener.open.call_count, 2)
+        sleep.assert_called_once_with(0.2)
+        open_browser.assert_called_once_with(LOCAL_URL)
 
     def test_ocr_temp_files_use_private_directory_and_are_cleaned_up(self):
         private_temp_directory = Path(tempfile.gettempdir())

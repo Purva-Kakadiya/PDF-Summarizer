@@ -14,10 +14,12 @@ runtime, application dependencies, Tesseract OCR, and English OCR data included
 in the repository. The launcher checks each archive's SHA-256 before unpacking.
 No Python installation, `pip install`, or separate Tesseract download is needed.
 The first launch takes longer while the offline files are unpacked; subsequent
-launches reuse them.
+launches reuse them. The launcher opens the webpage automatically once the
+local server is ready; leave its command window open while using the app.
 
-Open `http://127.0.0.1:5000` in your browser. Paste text or upload a PDF/image,
-choose the summary length, then select **Summarize**. Uploads are processed
+If the browser does not open, visit `http://127.0.0.1:5000` manually. Paste text
+or upload a PDF/image, choose the summary length, then select **Summarize**.
+Uploads are processed
 locally and limited to 10 MB. Temporary OCR files are kept in an
 application-specific system-temp directory and cleaned up after OCR. Image OCR
 supports PNG, JPEG, TIFF, BMP, and WebP.
